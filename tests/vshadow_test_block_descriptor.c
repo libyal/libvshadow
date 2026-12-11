@@ -50,6 +50,13 @@ uint8_t vshadow_test_block_descriptor_error_data[ 32 ] = {
 	0x00, 0x80, 0x2c, 0x7e, 0x03, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0xff, 0x00, 0x00
 };
 
+uint8_t vshadow_test_block_descriptor_overflow_data[ 32 ] = {
+	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
 #if defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT )
 
 /* Tests the libvshadow_block_descriptor_initialize function
@@ -824,6 +831,24 @@ int vshadow_test_block_descriptor_read_data(
 	 "result",
 	 result,
 	 0 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test read_data with offset values that overflow a signed 64-bit left shift
+	 */
+	result = libvshadow_block_descriptor_read_data(
+	          block_descriptor,
+	          vshadow_test_block_descriptor_overflow_data,
+	          32,
+	          0,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
 
 	VSHADOW_TEST_ASSERT_IS_NULL(
 	 "error",

@@ -807,9 +807,9 @@ int main(
 		 result,
 		 1 );
 
-	        VSHADOW_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 	VSHADOW_TEST_RUN(
 	 "libvshadow_get_version",

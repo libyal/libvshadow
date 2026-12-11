@@ -318,7 +318,10 @@ int libvshadow_block_descriptor_read_data(
      int store_index LIBVSHADOW_ATTRIBUTE_UNUSED,
      libcerror_error_t **error )
 {
-	static char *function = "libvshadow_block_descriptor_read_data";
+	static char *function         = "libvshadow_block_descriptor_read_data";
+	uint64_t safe_offset          = 0;
+	uint64_t safe_original_offset = 0;
+	uint64_t safe_relative_offset = 0;
 
 	LIBVSHADOW_UNREFERENCED_PARAMETER( store_index )
 
@@ -378,15 +381,19 @@ int libvshadow_block_descriptor_read_data(
 #endif
 	byte_stream_copy_to_uint64_little_endian(
 	 ( (vshadow_store_block_list_entry_t *) data )->original_offset,
-	 block_descriptor->original_offset );
+	 safe_original_offset );
 
 	byte_stream_copy_to_uint64_little_endian(
 	 ( (vshadow_store_block_list_entry_t *) data )->relative_offset,
-	 block_descriptor->relative_offset );
+	 safe_relative_offset );
 
 	byte_stream_copy_to_uint64_little_endian(
 	 ( (vshadow_store_block_list_entry_t *) data )->offset,
-	 block_descriptor->offset );
+	 safe_offset );
+
+	block_descriptor->original_offset = (off64_t) safe_original_offset;
+	block_descriptor->relative_offset = (off64_t) safe_relative_offset;
+	block_descriptor->offset          = (off64_t) safe_offset;
 
 	byte_stream_copy_to_uint32_little_endian(
 	 ( (vshadow_store_block_list_entry_t *) data )->flags,

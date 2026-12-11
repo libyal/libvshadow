@@ -38,6 +38,7 @@ check_PROGRAMS = \
 	vshadow_test_block_range_descriptor \
 	vshadow_test_block_tree \
 	vshadow_test_block_tree_node \
+	vshadow_test_debug \
 	vshadow_test_error \
 	vshadow_test_io_handle \
 	vshadow_test_notify \
@@ -108,6 +109,34 @@ vshadow_test_block_tree_node_SOURCES = \
 vshadow_test_block_tree_node_LDADD = \
 	../libvshadow/libvshadow.la \
 	@LIBCERROR_LIBADD@
+
+vshadow_test_debug_SOURCES = \
+	vshadow_test_debug.c \
+	vshadow_test_libbfio.h \
+	vshadow_test_libcerror.h \
+	vshadow_test_libfguid.h \
+	vshadow_test_libfdatetime.h \
+	vshadow_test_libuna.h \
+	vshadow_test_libvshadow.h \
+	vshadow_test_macros.h \
+	vshadow_test_memory.c vshadow_test_memory.h \
+	vshadow_test_unused.h
+
+vshadow_test_debug_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	@LIBFDATETIME_LIBADD@ \
+	@LIBFGUID_LIBADD@ \
+	../libvshadow/libvshadow.la \
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 vshadow_test_error_SOURCES = \
 	vshadow_test_error.c \

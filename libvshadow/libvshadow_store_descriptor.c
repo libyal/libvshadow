@@ -173,6 +173,13 @@ on_error:
 			 NULL,
 			 NULL );
 		}
+		if( ( *store_descriptor )->previous_block_offset_list != NULL )
+		{
+			libcdata_range_list_free(
+			 &( ( *store_descriptor )->previous_block_offset_list ),
+			 NULL,
+			 NULL );
+		}
 		if( ( *store_descriptor )->block_descriptors_list != NULL )
 		{
 			libcdata_list_free(

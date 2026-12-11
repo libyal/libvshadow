@@ -207,19 +207,19 @@ int main(
 
 	VSHADOW_TEST_RUN(
 	 "libvshadow_notify_set_verbose",
-	 vshadow_test_notify_set_verbose )
+	 vshadow_test_notify_set_verbose );
 
 	VSHADOW_TEST_RUN(
 	 "libvshadow_notify_set_stream",
-	 vshadow_test_notify_set_stream )
+	 vshadow_test_notify_set_stream );
 
 	VSHADOW_TEST_RUN(
 	 "libvshadow_notify_stream_open",
-	 vshadow_test_notify_stream_open )
+	 vshadow_test_notify_stream_open );
 
 	VSHADOW_TEST_RUN(
 	 "libvshadow_notify_stream_close",
-	 vshadow_test_notify_stream_close )
+	 vshadow_test_notify_stream_close );
 
 	return( EXIT_SUCCESS );
 

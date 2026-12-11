@@ -128,7 +128,7 @@ void libvshadow_debug_print_attribute_flags(
 		libcnotify_printf(
 		 "\t(VSS_VOLSNAP_ATTR_DELAYED_POSTSNAPSHOT)\n" );
 	}
-	if( ( attribute_flags & 0x01000000 ) != 0 )
+	if( ( attribute_flags & 0x02000000 ) != 0 )
 	{
 		libcnotify_printf(
 		 "\t(VSS_VOLSNAP_ATTR_TXF_RECOVERY)\n" );
@@ -240,9 +240,9 @@ int libvshadow_debug_print_guid_value(
      uint32_t string_format_flags,
      libcerror_error_t **error )
 {
-        system_character_t guid_string[ 48 ];
+	system_character_t guid_string[ 48 ];
 
-        libfguid_identifier_t *guid = NULL;
+	libfguid_identifier_t *guid = NULL;
 	static char *function       = "libvshadow_debug_print_guid_value";
 
 	if( libfguid_identifier_initialize(

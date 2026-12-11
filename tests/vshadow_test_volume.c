@@ -3187,9 +3187,9 @@ int main(
 		 result,
 		 1 );
 
-	        VSHADOW_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 #if defined( HAVE_DEBUG_OUTPUT ) && defined( VSHADOW_TEST_VOLUME_VERBOSE )
 	libvshadow_notify_set_verbose(
@@ -3231,13 +3231,13 @@ int main(
 		 result,
 		 1 );
 
-	        VSHADOW_TEST_ASSERT_IS_NOT_NULL(
-	         "file_io_handle",
-	         file_io_handle );
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "file_io_handle",
+		 file_io_handle );
 
-	        VSHADOW_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		string_length = system_string_length(
 		                 source );
@@ -3260,9 +3260,9 @@ int main(
 		 result,
 		 1 );
 
-	        VSHADOW_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		result = libbfio_file_range_set(
 		          file_io_handle,
@@ -3275,9 +3275,9 @@ int main(
 		 result,
 		 1 );
 
-	        VSHADOW_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		result = libvshadow_check_volume_signature_file_io_handle(
 		          file_io_handle,
@@ -3408,12 +3408,12 @@ int main(
 		 1 );
 
 		VSHADOW_TEST_ASSERT_IS_NULL(
-	         "file_io_handle",
-	         file_io_handle );
+		 "file_io_handle",
+		 file_io_handle );
 
-	        VSHADOW_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 

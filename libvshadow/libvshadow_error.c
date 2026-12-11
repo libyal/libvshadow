@@ -77,7 +77,7 @@ int libvshadow_error_sprint(
  */
 int libvshadow_error_backtrace_fprint(
      libvshadow_error_t *error,
-      FILE *stream )
+     FILE *stream )
 {
 	int print_count = 0;
 
