@@ -120,28 +120,30 @@ int libvshadow_store_descriptor_initialize(
 
 		goto on_error;
 	}
-	if( libcdata_range_list_initialize(
-	     &( ( *store_descriptor )->block_offset_list ),
+	if( libcdata_array_initialize(
+	     &( ( *store_descriptor )->block_ranges_array ),
+	     0,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create block offsets list.",
+		 "%s: unable to create block ranges array.",
 		 function );
 
 		goto on_error;
 	}
-	if( libcdata_range_list_initialize(
-	     &( ( *store_descriptor )->previous_block_offset_list ),
+	if( libcdata_array_initialize(
+	     &( ( *store_descriptor )->previous_block_ranges_array ),
+	     0,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create previous block offsets list.",
+		 "%s: unable to create previous block ranges array.",
 		 function );
 
 		goto on_error;
@@ -166,17 +168,17 @@ int libvshadow_store_descriptor_initialize(
 on_error:
 	if( *store_descriptor != NULL )
 	{
-		if( ( *store_descriptor )->block_offset_list != NULL )
+		if( ( *store_descriptor )->block_ranges_array != NULL )
 		{
-			libcdata_range_list_free(
-			 &( ( *store_descriptor )->block_offset_list ),
+			libcdata_array_free(
+			 &( ( *store_descriptor )->block_ranges_array ),
 			 NULL,
 			 NULL );
 		}
-		if( ( *store_descriptor )->previous_block_offset_list != NULL )
+		if( ( *store_descriptor )->previous_block_ranges_array != NULL )
 		{
-			libcdata_range_list_free(
-			 &( ( *store_descriptor )->previous_block_offset_list ),
+			libcdata_array_free(
+			 &( ( *store_descriptor )->previous_block_ranges_array ),
 			 NULL,
 			 NULL );
 		}
@@ -291,30 +293,30 @@ int libvshadow_store_descriptor_free(
 
 			result = -1;
 		}
-		if( libcdata_range_list_free(
-		     &( ( *store_descriptor )->block_offset_list ),
-		     NULL,
+		if( libcdata_array_free(
+		     &( ( *store_descriptor )->block_ranges_array ),
+		     (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_range_descriptor_free,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-			 "%s: unable to free block offsets list.",
+			 "%s: unable to free block ranges array.",
 			 function );
 
 			result = -1;
 		}
-		if( libcdata_range_list_free(
-		     &( ( *store_descriptor )->previous_block_offset_list ),
-		     NULL,
+		if( libcdata_array_free(
+		     &( ( *store_descriptor )->previous_block_ranges_array ),
+		     (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_range_descriptor_free,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-			 "%s: unable to free previous block offsets list.",
+			 "%s: unable to free previous block ranges array.",
 			 function );
 
 			result = -1;
@@ -1317,6 +1319,156 @@ on_error:
 	return( -1 );
 }
 
+/* Appends a block range to the block ranges array
+ * Returns 1 if successful or -1 on error
+ */
+int libvshadow_store_descriptor_append_block_range(
+     libcdata_array_t *block_ranges_array,
+     off64_t offset,
+     size64_t size,
+     libcerror_error_t **error )
+{
+	libvshadow_block_range_descriptor_t *block_range_descriptor = NULL;
+	static char *function                                       = "libvshadow_store_descriptor_append_block_range";
+	int entry_index                                             = 0;
+
+	if( libvshadow_block_range_descriptor_initialize(
+	     &block_range_descriptor,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to create block range descriptor.",
+		 function );
+
+		goto on_error;
+	}
+	block_range_descriptor->offset = offset;
+	block_range_descriptor->size   = size;
+
+	if( libcdata_array_append_entry(
+	     block_ranges_array,
+	     &entry_index,
+	     (intptr_t *) block_range_descriptor,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_APPEND_FAILED,
+		 "%s: unable to append block range descriptor to array.",
+		 function );
+
+		goto on_error;
+	}
+	return( 1 );
+
+on_error:
+	if( block_range_descriptor != NULL )
+	{
+		libvshadow_block_range_descriptor_free(
+		 &block_range_descriptor,
+		 NULL );
+	}
+	return( -1 );
+}
+
+/* Retrieves the block range that contains a specific offset
+ * The block ranges must be stored in the array in ascending order of offset
+ * Returns 1 if successful, 0 if not available or -1 on error
+ */
+int libvshadow_store_descriptor_get_block_range_from_array(
+     libcdata_array_t *block_ranges_array,
+     off64_t offset,
+     libvshadow_block_range_descriptor_t **block_range_descriptor,
+     libcerror_error_t **error )
+{
+	libvshadow_block_range_descriptor_t *safe_block_range_descriptor = NULL;
+	static char *function                                            = "libvshadow_store_descriptor_get_block_range_from_array";
+	int entry_index                                                  = 0;
+	int first_entry_index                                            = 0;
+	int number_of_entries                                            = 0;
+
+	if( block_range_descriptor == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid block range descriptor.",
+		 function );
+
+		return( -1 );
+	}
+	if( libcdata_array_get_number_of_entries(
+	     block_ranges_array,
+	     &number_of_entries,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+		 "%s: unable to retrieve number of block ranges from array.",
+		 function );
+
+		return( -1 );
+	}
+	/* The remaining block ranges are: first_entry_index up to first_entry_index + number_of_entries
+	 */
+	while( number_of_entries > 0 )
+	{
+		entry_index = first_entry_index + ( number_of_entries / 2 );
+
+		if( libcdata_array_get_entry_by_index(
+		     block_ranges_array,
+		     entry_index,
+		     (intptr_t **) &safe_block_range_descriptor,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve block range: %d from array.",
+			 function,
+			 entry_index );
+
+			return( -1 );
+		}
+		if( safe_block_range_descriptor == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+			 "%s: missing block range: %d.",
+			 function,
+			 entry_index );
+
+			return( -1 );
+		}
+		if( offset < safe_block_range_descriptor->offset )
+		{
+			number_of_entries /= 2;
+		}
+		else if( (size64_t) ( offset - safe_block_range_descriptor->offset ) < safe_block_range_descriptor->size )
+		{
+			*block_range_descriptor = safe_block_range_descriptor;
+
+			return( 1 );
+		}
+		else
+		{
+			number_of_entries -= ( number_of_entries / 2 ) + 1;
+			first_entry_index  = entry_index + 1;
+		}
+	}
+	return( 0 );
+}
+
 /* Reads the store bitmap
  * This function is not multi-thread safe acquire write lock before call
  * Returns 1 if successful or -1 on error
@@ -1325,7 +1477,7 @@ int libvshadow_store_descriptor_read_store_bitmap(
      libvshadow_store_descriptor_t *store_descriptor,
      libbfio_handle_t *file_io_handle,
      off64_t file_offset,
-     libcdata_range_list_t *offset_list,
+     libcdata_array_t *block_ranges_array,
      off64_t *bitmap_offset,
      off64_t *next_offset,
      libcerror_error_t **error )
@@ -1338,7 +1490,6 @@ int libvshadow_store_descriptor_read_store_bitmap(
 	off64_t start_offset                  = 0;
 	uint32_t value_32bit                  = 0;
 	uint8_t bit_index                     = 0;
-	int result                            = 0;
 
 	if( store_descriptor == NULL )
 	{
@@ -1443,6 +1594,18 @@ int libvshadow_store_descriptor_read_store_bitmap(
 		 &( store_block->data[ block_data_offset ] ),
 		 value_32bit );
 
+		/* Check if the value does not change the current range
+		 */
+		if( ( ( value_32bit == 0 )
+		  && ( start_offset < 0 ) )
+		 || ( ( value_32bit == 0xffffffffUL )
+		  && ( start_offset >= 0 ) ) )
+		{
+			safe_bitmap_offset += 32 * 0x4000;
+			block_data_offset  += 4;
+
+			continue;
+		}
 		for( bit_index = 0;
 		     bit_index < 32;
 		     bit_index++ )
@@ -1463,22 +1626,17 @@ int libvshadow_store_descriptor_read_store_bitmap(
 						 safe_bitmap_offset - start_offset );
 					}
 #endif
-					result = libcdata_range_list_insert_range(
-					          offset_list,
-					          (uint64_t) start_offset,
-					          (uint64_t) ( safe_bitmap_offset - start_offset ),
-					          NULL,
-					          NULL,
-					          NULL,
-					          error );
-
-					if( result == -1 )
+					if( libvshadow_store_descriptor_append_block_range(
+					     block_ranges_array,
+					     start_offset,
+					     (size64_t) ( safe_bitmap_offset - start_offset ),
+					     error ) != 1 )
 					{
 						libcerror_error_set(
 						 error,
 						 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 						 LIBCERROR_RUNTIME_ERROR_APPEND_FAILED,
-						 "%s: unable to insert offset range to offset list.",
+						 "%s: unable to append block range.",
 						 function );
 
 						goto on_error;
@@ -1513,22 +1671,17 @@ int libvshadow_store_descriptor_read_store_bitmap(
 			 safe_bitmap_offset - start_offset );
 		}
 #endif
-		result = libcdata_range_list_insert_range(
-		          offset_list,
-		          (uint64_t) start_offset,
-		          (uint64_t) ( safe_bitmap_offset - start_offset ),
-		          NULL,
-		          NULL,
-		          NULL,
-		          error );
-
-		if( result == -1 )
+		if( libvshadow_store_descriptor_append_block_range(
+		     block_ranges_array,
+		     start_offset,
+		     (size64_t) ( safe_bitmap_offset - start_offset ),
+		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_APPEND_FAILED,
-			 "%s: unable to append offset range to offset list.",
+			 "%s: unable to append block range.",
 			 function );
 
 			goto on_error;
@@ -2073,7 +2226,7 @@ int libvshadow_store_descriptor_read_block_descriptors(
 			     store_descriptor,
 			     file_io_handle,
 			     store_block_offset,
-			     store_descriptor->block_offset_list,
+			     store_descriptor->block_ranges_array,
 			     &bitmap_offset,
 			     &store_block_offset,
 			     error ) != 1 )
@@ -2114,7 +2267,7 @@ int libvshadow_store_descriptor_read_block_descriptors(
 			     store_descriptor,
 			     file_io_handle,
 			     store_block_offset,
-			     store_descriptor->previous_block_offset_list,
+			     store_descriptor->previous_block_ranges_array,
 			     &bitmap_offset,
 			     &store_block_offset,
 			     error ) != 1 )
@@ -2262,6 +2415,17 @@ on_error:
 			 (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_descriptor_free,
 			 NULL );
 		}
+		/* The block ranges are appended when read, hence remove those of the failed read
+		 */
+		libcdata_array_empty(
+		 store_descriptor->block_ranges_array,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_range_descriptor_free,
+		 NULL );
+
+		libcdata_array_empty(
+		 store_descriptor->previous_block_ranges_array,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_range_descriptor_free,
+		 NULL );
 	}
 #if defined( HAVE_LIBVSHADOW_MULTI_THREAD_SUPPORT )
 	libcthreads_read_write_lock_release_for_write(
@@ -2519,18 +2683,14 @@ int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
      int *in_previous_bitmap,
      libcerror_error_t **error )
 {
-	libvshadow_block_descriptor_t *reverse_block_descriptor = NULL;
-	intptr_t *value                                         = NULL;
-	static char *function                                   = "libvshadow_store_descriptor_get_reverse_block_range_at_offset";
-	size64_t block_range_size                               = 0;
-	size64_t previous_block_range_size                      = 0;
-	off64_t block_offset                                    = 0;
-	off64_t block_range_offset                              = 0;
-	off64_t previous_block_range_offset                     = 0;
-	int result                                              = 0;
-	int safe_in_current_bitmap                              = 0;
-	int safe_in_previous_bitmap                             = 0;
-	int safe_in_reverse_block_descriptor_list               = 0;
+	libvshadow_block_descriptor_t *reverse_block_descriptor     = NULL;
+	libvshadow_block_range_descriptor_t *block_range_descriptor = NULL;
+	static char *function                                       = "libvshadow_store_descriptor_get_reverse_block_range_at_offset";
+	off64_t block_offset                                        = 0;
+	int result                                                  = 0;
+	int safe_in_current_bitmap                                  = 0;
+	int safe_in_previous_bitmap                                 = 0;
+	int safe_in_reverse_block_descriptor_list                   = 0;
 
 	if( store_descriptor == NULL )
 	{
@@ -2611,12 +2771,10 @@ int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
 	}
 	safe_in_reverse_block_descriptor_list = result;
 
-	result = libcdata_range_list_get_range_at_offset(
-		  store_descriptor->block_offset_list,
-		  (uint64_t) offset,
-		  (uint64_t *) &block_range_offset,
-		  (uint64_t *) &block_range_size,
-		  &value,
+	result = libvshadow_store_descriptor_get_block_range_from_array(
+		  store_descriptor->block_ranges_array,
+		  offset,
+		  &block_range_descriptor,
 		  error );
 
 	if( result == -1 )
@@ -2625,7 +2783,7 @@ int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrieve offset: %" PRIi64 " (0x%08" PRIx64 ") from block offset list.",
+		 "%s: unable to retrieve offset: %" PRIi64 " (0x%08" PRIx64 ") from block ranges array.",
 		 function,
 		 offset,
 		 offset );
@@ -2641,9 +2799,9 @@ int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
 			 "%s: store: %02d block offset list: 0x%08" PRIx64 " - 0x%08" PRIx64 " (0x%08" PRIx64 ")\n",
 			 function,
 			 store_descriptor->index,
-			 block_range_offset,
-			 block_range_offset + block_range_size,
-			 block_range_size );
+			 block_range_descriptor->offset,
+			 block_range_descriptor->offset + block_range_descriptor->size,
+			 block_range_descriptor->size );
 		}
 	}
 #endif
@@ -2655,12 +2813,10 @@ int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
 	}
 	else
 	{
-		result = libcdata_range_list_get_range_at_offset(
-			  store_descriptor->previous_block_offset_list,
-			  (uint64_t) offset,
-			  (uint64_t *) &previous_block_range_offset,
-			  (uint64_t *) &previous_block_range_size,
-			  &value,
+		result = libvshadow_store_descriptor_get_block_range_from_array(
+			  store_descriptor->previous_block_ranges_array,
+			  offset,
+			  &block_range_descriptor,
 			  error );
 
 		if( result == -1 )
@@ -2669,7 +2825,7 @@ int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve offset: %" PRIi64 " (0x%08" PRIx64 ") from previous block offset list.",
+			 "%s: unable to retrieve offset: %" PRIi64 " (0x%08" PRIx64 ") from previous block ranges array.",
 			 function,
 			 offset,
 			 offset );
@@ -2685,9 +2841,9 @@ int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
 				 "%s: store: %02d previous block offset list: 0x%08" PRIx64 " - 0x%08" PRIx64 " (0x%08" PRIx64 ")\n",
 				 function,
 				 store_descriptor->index,
-				 previous_block_range_offset,
-				 previous_block_range_offset + previous_block_range_size,
-				 previous_block_range_size );
+				 block_range_descriptor->offset,
+				 block_range_descriptor->offset + block_range_descriptor->size,
+				 block_range_descriptor->size );
 			}
 		}
 #endif

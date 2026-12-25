@@ -38,6 +38,7 @@
 #include "vshadow_test_unused.h"
 
 #include "../libvshadow/libvshadow_block_descriptor.h"
+#include "../libvshadow/libvshadow_block_range_descriptor.h"
 #include "../libvshadow/libvshadow_block_tree.h"
 #include "../libvshadow/libvshadow_definitions.h"
 #include "../libvshadow/libvshadow_io_handle.h"
@@ -1703,6 +1704,235 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvshadow_store_descriptor_append_block_range and
+ * libvshadow_store_descriptor_get_block_range_from_array functions
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_store_descriptor_block_ranges_array(
+     void )
+{
+	/* The offset, followed by the offset of the block range that contains it or -1 if there is none
+	 */
+	off64_t offsets[ 9 ][ 2 ] = {
+		{ 0x00000, -1 },
+		{ 0x03fff, -1 },
+		{ 0x04000, 0x04000 },
+		{ 0x0bfff, 0x04000 },
+		{ 0x0c000, -1 },
+		{ 0x10000, 0x10000 },
+		{ 0x14000, 0x14000 },
+		{ 0x17fff, 0x14000 },
+		{ 0x18000, -1 } };
+
+	libcdata_array_t *block_ranges_array                        = NULL;
+	libcerror_error_t *error                                    = NULL;
+	libvshadow_block_range_descriptor_t *block_range_descriptor = NULL;
+	int result                                                  = 0;
+	int test_index                                              = 0;
+
+	/* Initialize test
+	 */
+	result = libcdata_array_initialize(
+	          &block_ranges_array,
+	          0,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with an empty array
+	 */
+	result = libvshadow_store_descriptor_get_block_range_from_array(
+	          block_ranges_array,
+	          0,
+	          &block_range_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvshadow_store_descriptor_append_block_range(
+	          block_ranges_array,
+	          0x4000,
+	          0x8000,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvshadow_store_descriptor_append_block_range(
+	          block_ranges_array,
+	          0x10000,
+	          0x4000,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvshadow_store_descriptor_append_block_range(
+	          block_ranges_array,
+	          0x14000,
+	          0x4000,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( test_index = 0;
+	     test_index < 9;
+	     test_index++ )
+	{
+		block_range_descriptor = NULL;
+
+		result = libvshadow_store_descriptor_get_block_range_from_array(
+		          block_ranges_array,
+		          offsets[ test_index ][ 0 ],
+		          &block_range_descriptor,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 (int) ( offsets[ test_index ][ 1 ] != -1 ) );
+
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		if( result != 0 )
+		{
+			VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+			 "block_range_descriptor",
+			 block_range_descriptor );
+
+			VSHADOW_TEST_ASSERT_EQUAL_INT64(
+			 "block_range_descriptor->offset",
+			 block_range_descriptor->offset,
+			 offsets[ test_index ][ 1 ] );
+		}
+	}
+	/* Test error cases
+	 */
+	result = libvshadow_store_descriptor_append_block_range(
+	          NULL,
+	          0,
+	          0x4000,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_descriptor_get_block_range_from_array(
+	          NULL,
+	          0,
+	          &block_range_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_descriptor_get_block_range_from_array(
+	          block_ranges_array,
+	          0,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libcdata_array_free(
+	          &block_ranges_array,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_range_descriptor_free,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( block_ranges_array != NULL )
+	{
+		libcdata_array_free(
+		 &block_ranges_array,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_range_descriptor_free,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* Tests the libvshadow_store_descriptor_read_store_bitmap,
  * libvshadow_store_descriptor_read_store_block_list,
  * libvshadow_store_descriptor_read_store_block_range_list,
@@ -2167,7 +2397,7 @@ int vshadow_test_store_descriptor_read_and_query(
 	          NULL,
 	          file_io_handle,
 	          0x10000,
-	          store_descriptor->block_offset_list,
+	          store_descriptor->block_ranges_array,
 	          &bitmap_offset,
 	          &next_offset,
 	          &error );
@@ -2184,7 +2414,7 @@ int vshadow_test_store_descriptor_read_and_query(
 	          store_descriptor,
 	          file_io_handle,
 	          0x10000,
-	          store_descriptor->block_offset_list,
+	          store_descriptor->block_ranges_array,
 	          NULL,
 	          &next_offset,
 	          &error );
@@ -2201,7 +2431,7 @@ int vshadow_test_store_descriptor_read_and_query(
 	          store_descriptor,
 	          file_io_handle,
 	          0x10000,
-	          store_descriptor->block_offset_list,
+	          store_descriptor->block_ranges_array,
 	          &bitmap_offset,
 	          NULL,
 	          &error );
@@ -2218,7 +2448,7 @@ int vshadow_test_store_descriptor_read_and_query(
 	          store_descriptor,
 	          file_io_handle,
 	          0x18000,
-	          store_descriptor->block_offset_list,
+	          store_descriptor->block_ranges_array,
 	          &bitmap_offset,
 	          &next_offset,
 	          &error );
@@ -3013,6 +3243,10 @@ int main(
 	VSHADOW_TEST_RUN(
 	 "libvshadow_store_descriptor_read_store_header",
 	 vshadow_test_store_descriptor_read_store_header );
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_store_descriptor_block_ranges_array",
+	 vshadow_test_store_descriptor_block_ranges_array );
 
 	VSHADOW_TEST_RUN(
 	 "libvshadow_store_descriptor_read_and_query",
