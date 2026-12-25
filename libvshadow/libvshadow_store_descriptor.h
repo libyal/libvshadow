@@ -26,6 +26,7 @@
 #include <types.h>
 
 #include "libvshadow_block_descriptor.h"
+#include "libvshadow_block_range_descriptor.h"
 #include "libvshadow_block_tree.h"
 #include "libvshadow_io_handle.h"
 #include "libvshadow_libbfio.h"
@@ -116,13 +117,13 @@ struct libvshadow_store_descriptor
 	 */
 	libvshadow_block_tree_t *reverse_block_tree;
 
-	/* The block offset list
+	/* The (current) block ranges array
 	 */
-	libcdata_range_list_t *block_offset_list;
+	libcdata_array_t *block_ranges_array;
 
-	/* The previous block offset list
+	/* The previous block ranges array
 	 */
-	libcdata_range_list_t *previous_block_offset_list;
+	libcdata_array_t *previous_block_ranges_array;
 
 	/* The previous store descriptor in the read chain
 	 */
@@ -193,11 +194,23 @@ int libvshadow_store_descriptor_read_store_header(
      libbfio_handle_t *file_io_handle,
      libcerror_error_t **error );
 
+int libvshadow_store_descriptor_append_block_range(
+     libcdata_array_t *block_ranges_array,
+     off64_t offset,
+     size64_t size,
+     libcerror_error_t **error );
+
+int libvshadow_store_descriptor_get_block_range_from_array(
+     libcdata_array_t *block_ranges_array,
+     off64_t offset,
+     libvshadow_block_range_descriptor_t **block_range_descriptor,
+     libcerror_error_t **error );
+
 int libvshadow_store_descriptor_read_store_bitmap(
      libvshadow_store_descriptor_t *store_descriptor,
      libbfio_handle_t *file_io_handle,
      off64_t file_offset,
-     libcdata_range_list_t *offset_list,
+     libcdata_array_t *block_ranges_array,
      off64_t *bitmap_offset,
      off64_t *next_offset,
      libcerror_error_t **error );
